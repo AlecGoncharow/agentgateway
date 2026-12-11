@@ -995,6 +995,7 @@ pub enum LocalBuiltinModelAIProvider {
 	Bedrock,
 	Azure,
 	Copilot,
+	Databricks,
 	Custom(custom::Provider),
 }
 
@@ -1036,6 +1037,8 @@ pub struct LocalLLMParams {
 	azure_api_version: Option<Strng>,
 	/// For Azure: the Foundry project name (required for foundry resource type)
 	azure_project_name: Option<Strng>,
+	/// For Databricks: the workspace host, such as `my-workspace.cloud.databricks.com`.
+	databricks_workspace: Option<Strng>,
 	/// Base URL for the upstream provider. Expands to hostOverride, pathPrefix, and tls for https URLs.
 	/// The URL path is the upstream base path and defaults to / when omitted.
 	/// Provider-specific endpoint paths are appended to this base path.
@@ -1074,6 +1077,7 @@ impl LocalLLMModels {
 			azure_resource_type: None,
 			azure_api_version: None,
 			azure_project_name: None,
+			databricks_workspace: None,
 			base_url: None,
 			host_override: None,
 			path_override: None,
@@ -1680,6 +1684,7 @@ pub enum LocalBackend {
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[cfg_attr(feature = "schema", schemars(untagged, deny_unknown_fields))]
 #[allow(clippy::large_enum_variant)] // Size is not sensitive for local config
+/// LLM backend. This backend is discouraged. Use `llm.models` for new configurations. Clients can then select a model by name on shared LLM endpoints.
 pub enum LocalAIBackend {
 	Provider(LocalNamedAIProvider),
 	Groups { groups: Vec<LocalAIProviders> },
@@ -2553,6 +2558,10 @@ where
 				auth.validate_load().map_err(serde::de::Error::custom)?;
 				Ok(LocalBackendAuthKind::OAuthTokenExchange(auth))
 			},
+			LocalBackendAuthKind::OAuthClientCredentials(auth) => {
+				auth.validate_load().map_err(serde::de::Error::custom)?;
+				Ok(LocalBackendAuthKind::OAuthClientCredentials(auth))
+			},
 			LocalBackendAuthKind::CrossAppAccess(auth) => {
 				// The derived exchange is built on deserialize; validate here so untagged
 				// compat parsing still returns the real cross-field error.
@@ -2665,6 +2674,9 @@ impl LocalBackendAuth {
 			Some(LocalBackendAuthKind::OAuthTokenExchange(auth)) => {
 				Some(BackendAuthKind::OAuthTokenExchange(auth))
 			},
+			Some(LocalBackendAuthKind::OAuthClientCredentials(auth)) => {
+				Some(BackendAuthKind::OAuthClientCredentials(auth))
+			},
 			Some(LocalBackendAuthKind::CrossAppAccess(auth)) => {
 				Some(BackendAuthKind::CrossAppAccess(auth))
 			},
@@ -2764,6 +2776,9 @@ enum LocalBackendAuthKind {
 	/// Use OAuth token exchange flows to obtain a backend access token.
 	#[serde(rename = "oauthTokenExchange")]
 	OAuthTokenExchange(Box<crate::http::auth::OAuthTokenExchangeAuth>),
+	/// Use OAuth client credentials grant (RFC 6749 §4.4) to obtain a backend access token.
+	#[serde(rename = "oauthClientCredentials")]
+	OAuthClientCredentials(Box<crate::http::auth::OAuthClientCredentialsAuth>),
 	/// Use Cross App Access (Identity Assertion / ID-JAG) to obtain a backend access token.
 	#[serde(rename = "crossAppAccess")]
 	CrossAppAccess(Box<crate::http::auth::CrossAppAccessAuth>),
@@ -4931,6 +4946,7 @@ fn ensure_ai_provider_model(provider: &mut AIProvider, model: &str) {
 		AIProvider::Vertex(p) => p.model_override = p.model_override.clone().or_else(model),
 		AIProvider::Bedrock(p) => p.model_override = p.model_override.clone().or_else(model),
 		AIProvider::Azure(p) => p.model_override = p.model_override.clone().or_else(model),
+		AIProvider::Databricks(p) => p.model_override = p.model_override.clone().or_else(model),
 	}
 }
 
@@ -5154,6 +5170,14 @@ async fn convert_llm_config(
 						.context("azure requires azureResourceType")?,
 					api_version: p.azure_api_version,
 					project_name: p.azure_project_name,
+				})
+			},
+			LocalModelAIProvider::Builtin(LocalBuiltinModelAIProvider::Databricks) => {
+				AIProvider::Databricks(crate::llm::databricks::Provider {
+					model_override: model,
+					workspace: p
+						.databricks_workspace
+						.context("databricks requires databricksWorkspace")?,
 				})
 			},
 		};

@@ -1464,7 +1464,10 @@ type OIDCProvider struct {
 	JWKS *JWKS `json:"jwks,omitempty"`
 }
 
-// OIDCClient is the OAuth2 client the gateway authenticates as.
+// OIDCClient is the OAuth2 client the gateway authenticates as. Set exactly one of `secretRef`
+// or `privateKeyJwt`.
+// +kubebuilder:validation:XValidation:rule="has(self.secretRef) != has(self.privateKeyJwt)",message="exactly one of secretRef or privateKeyJwt must be set"
+// +kubebuilder:validation:XValidation:rule="!has(self.privateKeyJwt) || !has(self.method)",message="method must be omitted when privateKeyJwt is set"
 type OIDCClient struct {
 	// Client identifier.
 	// +kubebuilder:validation:MinLength=1
@@ -1473,10 +1476,17 @@ type OIDCClient struct {
 
 	// Credential (a `Secret` by default) holding the client secret under the `clientSecret` key,
 	// or `secretRef.key`.
-	// +required
-	SecretRef LocalSecretKeyRef `json:"secretRef"`
+	// +optional
+	SecretRef *LocalSecretKeyRef `json:"secretRef,omitempty"`
 
-	// Token endpoint client authentication method. Defaults to `ClientSecretBasic`.
+	// Authenticates to the token endpoint with an RFC 7523 `private_key_jwt` client assertion
+	// instead of a client secret. With discovery, the provider must list `private_key_jwt` in
+	// `token_endpoint_auth_methods_supported` when it advertises supported methods.
+	// +optional
+	PrivateKeyJWT *OAuthPrivateKeyJWT `json:"privateKeyJwt,omitempty"`
+
+	// Token endpoint client authentication method when using `secretRef`. Defaults to
+	// `ClientSecretBasic`.
 	// +optional
 	Method *OIDCClientAuthMethod `json:"method,omitempty"`
 }
@@ -1738,8 +1748,8 @@ const (
 	HostnameRewriteModeNone HostnameRewriteMode = "None"
 )
 
-// +kubebuilder:validation:AtMostOneOf=key;secretRef;passthrough;aws;azure;gcp;oauthTokenExchange;crossAppAccess;jwtSign
-// +kubebuilder:validation:XValidation:rule="has(self.credentials) || has(self.key) || has(self.secretRef) || has(self.passthrough) || has(self.aws) || has(self.azure) || has(self.gcp) || has(self.oauthTokenExchange) || has(self.crossAppAccess) || has(self.jwtSign)",message="must specify credentials, or at most one of key/secretRef/passthrough/aws/azure/gcp/oauthTokenExchange/crossAppAccess/jwtSign (credentials may be combined with a primary auth kind)"
+// +kubebuilder:validation:AtMostOneOf=key;secretRef;passthrough;aws;azure;gcp;oauthTokenExchange;oauthClientCredentials;crossAppAccess;jwtSign
+// +kubebuilder:validation:XValidation:rule="has(self.credentials) || has(self.key) || has(self.secretRef) || has(self.passthrough) || has(self.aws) || has(self.azure) || has(self.gcp) || has(self.oauthTokenExchange) || has(self.oauthClientCredentials) || has(self.crossAppAccess) || has(self.jwtSign)",message="must specify credentials, or at most one of key/secretRef/passthrough/aws/azure/gcp/oauthTokenExchange/oauthClientCredentials/crossAppAccess/jwtSign (credentials may be combined with a primary auth kind)"
 // +kubebuilder:validation:XValidation:rule="has(self.location) ? has(self.key) || has(self.secretRef) || has(self.passthrough) : true",message="location may only be set for key, secretRef, or passthrough auth"
 type BackendAuth struct {
 	// Inline key to use as the value of the
@@ -1783,6 +1793,11 @@ type BackendAuth struct {
 	// If this configuration is invalid, requests using it are rejected.
 	// +optional
 	OAuthTokenExchange *OAuthTokenExchange `json:"oauthTokenExchange,omitempty"`
+
+	// OAuth 2.0 client credentials grant (RFC 6749 §4.4) authentication.
+	// If this configuration is invalid, requests using it are rejected.
+	// +optional
+	OAuthClientCredentials *OAuthClientCredentials `json:"oauthClientCredentials,omitempty"`
 
 	// Cross App Access (Identity Assertion / ID-JAG) authentication.
 	// If this configuration is invalid, requests using it are rejected.
@@ -2130,6 +2145,59 @@ type OAuthTokenExchange struct {
 	Cache *OAuthTokenCache `json:"cache,omitempty"`
 }
 
+// OAuth 2.0 client credentials grant (RFC 6749 §4.4) settings for backend authentication.
+// +kubebuilder:validation:ExactlyOneOf=backendRef;url
+// +kubebuilder:validation:XValidation:rule="has(self.url) ? !has(self.path) : true",message="path may not be set when url is set"
+// +kubebuilder:validation:XValidation:rule="has(self.clientAuth.secretRef) || has(self.clientAuth.privateKeyJwt)",message="clientAuth requires secretRef or privateKeyJwt for client credentials"
+type OAuthClientCredentials struct {
+	// OAuth 2.0 token endpoint backend.
+	// +optional
+	PolicyBackendEndpoint `json:",inline"`
+
+	// Token endpoint path; defaults to "/". Must start with "/".
+	// +kubebuilder:validation:Pattern=`^/`
+	// +optional
+	Path *string `json:"path,omitempty"`
+
+	// Client authentication for the token endpoint.
+	// +required
+	ClientAuth OAuthClientAuth `json:"clientAuth"`
+
+	// Audiences sent to the token endpoint.
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=64
+	// +optional
+	Audiences []ShortString `json:"audiences,omitempty"`
+
+	// Scopes sent to the token endpoint.
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=64
+	// +optional
+	Scopes []string `json:"scopes,omitempty"`
+
+	// Resources sent to the token endpoint.
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=64
+	// +optional
+	Resources []string `json:"resources,omitempty"`
+
+	// Extra form params; values are CEL expressions over the incoming request.
+	// Parameters set by the gateway itself (for example `scope`, `audience`, or `client_id`) may not be overridden.
+	// +kubebuilder:validation:MaxProperties=64
+	// +kubebuilder:validation:XValidation:rule="self.all(k, !(k.lowerAscii() in ['grant_type', 'subject_token', 'subject_token_type', 'actor_token', 'actor_token_type', 'assertion', 'audience', 'resource', 'scope', 'requested_token_type', 'client_id', 'client_secret', 'client_assertion', 'client_assertion_type']))",message="additionalParams may not override a reserved OAuth parameter"
+	// +optional
+	AdditionalParams map[string]CELExpression `json:"additionalParams,omitempty"`
+
+	// Where the issued token is written to the backend request.
+	// Defaults to Authorization: Bearer.
+	// +optional
+	Location *AuthorizationLocation `json:"location,omitempty"`
+
+	// Response cache configuration.
+	// +optional
+	Cache *OAuthTokenCache `json:"cache,omitempty"`
+}
+
 // +k8s:enum
 type OAuthGrantType string
 
@@ -2199,6 +2267,7 @@ const (
 // +kubebuilder:validation:XValidation:rule="has(self.privateKeyJwt) == (has(self.method) && self.method == 'PrivateKeyJwt')",message="privateKeyJwt settings require method PrivateKeyJwt"
 // +kubebuilder:validation:XValidation:rule="!has(self.secretRef) || !has(self.method) || self.method != 'PrivateKeyJwt'",message="secretRef is not valid with method PrivateKeyJwt"
 // +kubebuilder:validation:XValidation:rule="has(self.secretRef) || has(self.privateKeyJwt) || (has(self.method) && self.method == 'ClientSecretPost')",message="clientAuth without secretRef requires method ClientSecretPost or PrivateKeyJwt"
+// +kubebuilder:validation:XValidation:rule="!has(self.privateKeyJwt) || has(self.privateKeyJwt.assertionAudience)",message="assertionAudience is required when using privateKeyJwt"
 type OAuthClientAuth struct {
 	// Client ID sent to the token endpoint.
 	// +kubebuilder:validation:MinLength=1
@@ -2247,9 +2316,10 @@ type OAuthPrivateKeyJWT struct {
 	KeyID *string `json:"kid,omitempty"`
 
 	// Audience for the client assertion, typically the token endpoint URL.
+	// For OIDC, defaults to the provider's token endpoint URL when omitted.
 	// +kubebuilder:validation:MinLength=1
-	// +required
-	AssertionAudience string `json:"assertionAudience"`
+	// +optional
+	AssertionAudience *string `json:"assertionAudience,omitempty"`
 }
 
 // +k8s:enum

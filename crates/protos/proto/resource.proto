@@ -388,6 +388,7 @@ message BackendAuthPolicy {
     OAuthTokenExchange oauth_token_exchange = 6;
     CrossAppAccessAuth cross_app_access = 7;
     JwtSign jwt_sign = 9;
+    OAuthClientCredentials oauth_client_credentials = 10;
   }
 
   // Additional credentials to inject on the backend request, independent of `kind`.
@@ -1234,6 +1235,9 @@ message TrafficPolicySpec {
     Credentials credentials = 14;
     // Extra query parameters for the authorization request.
     map<string, string> authorization_params = 15;
+    // Token endpoint client authentication. When set, it is used instead of client_id,
+    // client_secret, and token_endpoint_auth, which must then be empty.
+    OAuthClientAuth client_auth = 16;
   }
 
   // Basic authentication configuration using htpasswd file
@@ -2095,6 +2099,11 @@ message AIBackend {
   message Copilot {
     optional string model = 1;
   }
+  message Databricks {
+    optional string model = 1;
+    // The Databricks workspace host, such as my-workspace.cloud.databricks.com.
+    string workspace = 2;
+  }
   message Gemini {
     optional string model = 1;
   }
@@ -2225,6 +2234,7 @@ message AIBackend {
       Custom custom = 15;
       ProviderPreset provider_preset = 16;
       Copilot copilot = 19;
+      Databricks databricks = 20;
     }
     repeated BackendPolicySpec inline_policies = 10;
   }
@@ -2465,6 +2475,39 @@ message OAuthTokenExchange {
 
   // On translation failure, the data plane rejects requests using this config.
   optional string translation_error = 16;
+}
+
+// OAuth 2.0 client credentials grant (RFC 6749 §4.4) backend authentication.
+message OAuthClientCredentials {
+  // ----- Token endpoint -----
+  BackendReference token_endpoint = 1;
+  // Token endpoint path on the backend that must start with "/" (defaults to "/").
+  optional string token_endpoint_path = 2;
+  // Inline backend policies (e.g. TLS, auth) for the token endpoint.
+  repeated BackendPolicySpec inline_policies = 3;
+
+  // ----- Authorization server client authentication -----
+  // Required client authentication for the token endpoint.
+  OAuthClientAuth client_auth = 4;
+
+  // ----- Token request parameters -----
+  repeated string audiences = 5;
+  // OAuth scope-token values joined with spaces into a single `scope` param.
+  repeated string scopes = 6;
+  repeated string resources = 7;
+  // Arbitrary extra string form fields appended to the token request.
+  // Values are CEL expressions evaluated against the incoming request.
+  map<string, string> additional_params = 8;
+
+  // ----- Output and runtime behavior -----
+  // Where to forward the issued token to the upstream. The expression location
+  // is not valid here. Defaults to Authorization header with "Bearer " prefix.
+  AuthorizationLocation authorization_location = 9;
+  // Response cache configuration. When unset uses InMemory cache with defaults.
+  OAuthTokenExchange.TokenCache cache = 10;
+
+  // On translation failure, the data plane rejects requests using this config.
+  optional string translation_error = 11;
 }
 
 // Cross App Access / ID-JAG backend authentication.

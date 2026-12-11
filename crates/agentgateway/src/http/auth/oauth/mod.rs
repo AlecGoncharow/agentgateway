@@ -28,12 +28,14 @@ use crate::{apply, cel, schema_enum};
 
 mod cache;
 pub(crate) mod client_auth;
+mod client_credentials;
 mod cross_app_access;
 mod transport;
 
 use cache::InMemoryTokenCache;
-use client_auth::sign_client_assertion;
 pub use client_auth::{OAuthClientAuth, OAuthClientAuthMethod, PrivateKeyJwt};
+pub use client_credentials::OAuthClientCredentialsAuth;
+pub(super) use client_credentials::apply_client_credentials;
 pub use cross_app_access::CrossAppAccessAuth;
 pub(crate) use transport::FetchError;
 
@@ -354,6 +356,21 @@ impl OAuthTokenExchangeAuth {
 	// requested, so the expected issued type mirrors the requested param.
 	fn expected_issued_token_type(&self) -> Option<OAuthTokenType> {
 		self.requested_token_type_param()
+	}
+
+	pub(super) fn cel_expressions(&self) -> impl Iterator<Item = &cel::Expression> {
+		self
+			.subject_token
+			.source
+			.expression()
+			.into_iter()
+			.chain(
+				self
+					.actor_token
+					.as_ref()
+					.and_then(|actor| actor.source.expression()),
+			)
+			.chain(self.additional_params.values().map(Arc::as_ref))
 	}
 
 	/// Evaluate the configured `additional_params` CEL expressions against the
