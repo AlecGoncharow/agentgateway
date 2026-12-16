@@ -67,7 +67,8 @@
 |`config.modelCatalog[].inline.providers.*.models.*.reasoning.budgetTokens.min`|integer|Minimum reasoning token budget.|
 |`config.modelCatalog[].inline.providers.*.models.*.reasoning.budgetTokens.max`|integer|Maximum reasoning token budget.|
 |`config.database`|object|Primary database used by local runtime features. Request logs are also stored here unless<br>`config.logging.database` sets its own `url` or `enabled: false`.|
-|`config.database.url`|string|Connection URL for the database. A postgres:// or postgresql:// URL uses Postgres; any other value is treated as a SQLite database.|
+|`config.database.url`|object|Connection URL for the database. A postgres:// or postgresql:// URL uses Postgres; any other value is treated as a SQLite database.|
+|`config.database.url.file`|string|Path to a file on disk to load the value from.|
 |`config.database.maxConnections`|integer|Maximum number of connections to open in this database's connection pool. Defaults to 5.<br>When the request log and config stores have matching database settings, they share one pool<br>with this limit.|
 |`config.storage`|object|Controls whether UI-managed configuration is written to the config file or a DB overlay.|
 |`config.storage.mode`|enum|Possible values: `file`, `hybrid`, `readOnly`.|
@@ -99,7 +100,11 @@
 |`config.histograms`|enum|Histogram representation to collect. Native histograms are exposed only through the<br>Prometheus protobuf format. Defaults to classic.<br>Possible values: `classic`, `native`, `both`.|
 |`config.readinessAddr`|string|Readiness probe server address in the format "ip:port", "localhost:port", "unix:/path/to/socket", or "off"|
 |`config.session`|object|Configuration for stateful session management|
-|`config.session.key`|string|The AES-256-GCM session protection key to be used for session tokens.<br>If not set, a key is generated when the config file or database is writable.<br>Set to `disabled` to leave sessions unencrypted.<br>For example, generated via `openssl rand -hex 32`.|
+|`config.session.key`|object|The AES-256-GCM session protection key to be used for session tokens.<br>If not set, a key is generated when the config file or database is writable.<br>Set to `disabled` to leave sessions unencrypted.<br>For example, generated via `openssl rand -hex 32`.<br>The `SESSION_KEY` environment variable takes precedence over this value.|
+|`config.session.key.file`|string|Path to a file on disk to load the value from.|
+|`config.oidc`|object|Gateway-wide settings for browser OIDC authentication.|
+|`config.oidc.cookieSecret`|object|The AES-256-GCM key used to protect browser OIDC session cookies. Required when an<br>`oidc` policy is configured, unless the `OIDC_COOKIE_SECRET` environment variable is set.<br>For example, generated via `openssl rand -hex 32`.<br>The `OIDC_COOKIE_SECRET` environment variable takes precedence over this value.|
+|`config.oidc.cookieSecret.file`|string|Path to a file on disk to load the value from.|
 |`config.mcp`|object|MCP gateway settings.|
 |`config.mcp.sessionTtl`|string|Time to live for MCP sessions before they are closed automatically. Defaults to 30 minutes.|
 |`config.sensitiveHeaders`|[]string|Additional request headers whose values should be redacted from trace and debug output.|
@@ -126,7 +131,8 @@
 |`config.logging.format`|enum|Log output format: `text` or `json`.<br>Possible values: `text`, `json`.|
 |`config.logging.database`|object|Request log database. When omitted (or null), request logs are stored in `config.database`<br>if it is set. Set `enabled: false` to turn off request log storage.|
 |`config.logging.database.enabled`|boolean|Store request logs in a database. When omitted, request logs are stored if either `url` or<br>`config.database.url` is set, and otherwise not. When true, one of them is required. When<br>false, no request log store is started, even if `config.database` is set.|
-|`config.logging.database.url`|string|Connection URL for the request log database. A postgres:// or postgresql:// URL uses Postgres; any other value is treated as a SQLite database.<br>Defaults to `config.database`.|
+|`config.logging.database.url`|object|Connection URL for the request log database. A postgres:// or postgresql:// URL uses Postgres; any other value is treated as a SQLite database.<br>Defaults to `config.database`.|
+|`config.logging.database.url.file`|string|Path to a file on disk to load the value from.|
 |`config.logging.database.maxConnections`|integer|Maximum number of connections to open in this database's connection pool. Defaults to 5.<br>Can only be set together with `url`. Without a `url`, the `config.database` pool and its limit<br>are used. With a `url`, the pool is shared only when both `url` and `maxConnections` match<br>`config.database`.|
 |`config.metrics`|object|Metrics configuration, including metric removal and custom fields.|
 |`config.metrics.remove`|[]string|Metric names to exclude from collection.|
