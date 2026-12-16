@@ -2214,6 +2214,45 @@ config:
 		));
 	}
 
+	/// The controller can mount its managed keys as files and point the config at them. Parse the
+	/// config it renders, so its keys cannot drift from the fields read here.
+	#[test]
+	fn deployer_managed_keys_config_parses() {
+		let rendered = include_str!(
+			"../../../controller/test/deployer/testdata/agentgateway-mount-managed-keys-out.yaml"
+		);
+		let config_map: serde_json::Value = rendered
+			.split("\n---\n")
+			.filter_map(|doc| serdes::yaml::from_str::<serde_json::Value>(doc).ok())
+			.find(|doc| doc["kind"] == "ConfigMap")
+			.expect("rendered ConfigMap");
+		let config_yaml = config_map["data"]["config.yaml"]
+			.as_str()
+			.expect("config.yaml");
+
+		let session_key = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+		let cookie_key = "f1e1d1c1b1a1918171615141312111000f0e0d0c0b0a09080706050403020100";
+		let dir = tempfile::tempdir().unwrap();
+		for (path, key) in [
+			("session-key/key", session_key),
+			("oidc-cookie-key/key", cookie_key),
+		] {
+			let path = dir.path().join(path);
+			fs_err::create_dir_all(path.parent().unwrap()).unwrap();
+			fs_err::write(path, format!("{key}\n")).unwrap();
+		}
+		let config_yaml =
+			config_yaml.replace("/etc/agentgateway/", &format!("{}/", dir.path().display()));
+		let _env = TestEnv::set(&[]);
+
+		let config = parse_config(config_yaml, None).expect("the deployer's config should parse");
+		assert!(encoder_uses_key(&config.session_encoder, session_key));
+		assert!(encoder_uses_key(
+			config.oidc_cookie_encoder.as_ref().unwrap(),
+			cookie_key
+		));
+	}
+
 	#[test]
 	fn database_urls_from_files() {
 		let dir = tempfile::tempdir().unwrap();
