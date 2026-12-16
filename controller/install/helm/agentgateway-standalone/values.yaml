@@ -165,8 +165,10 @@ secrets: {}
 # Postgres connection used by database mode.
 database:
   postgres:
-    # -- The PostgreSQL connection string, which the chart renders into the ConfigMap. Required in database mode. To keep a password out of the ConfigMap, store the connection string in 'secrets' and reference it here, such as 'url: ${DATABASE_URL}'.
+    # -- The PostgreSQL connection string, which the chart renders into the ConfigMap. Database mode requires this or 'secretName'. To keep a password out of the ConfigMap, either set 'secretName', or store the connection string in 'secrets' and reference it here, such as 'url: ${DATABASE_URL}'.
     url: ""
+    # -- The name of an existing secret whose 'url' key holds the PostgreSQL connection string. The chart mounts it into the agentgateway proxy as a file, so the connection string stays out of the ConfigMap and the pod's environment. Cannot be set together with 'url'.
+    secretName: ""
 
 # OIDC secret that agentgateway uses to sign the Admin UI session cookie.
 oidc:
@@ -179,6 +181,9 @@ oidc:
 session:
   # -- The name of an existing secret that has the 'key' entry used for the session key.
   secretName: ""
+
+# -- Mount the session key secret ('session.secretName') and the OIDC cookie secret ('oidc.enabled') into the agentgateway proxy as read-only files referenced from 'config.session.key.file' and 'config.oidc.cookieSecret.file', instead of passing them as Secret-backed environment variables. When true, do not also set the 'session' or 'oidc' sections in 'config.config'.
+mountKeys: false
 
 # -- Additional containers to run in the agentgateway proxy pod, such as a sidecar.
 extraContainers: []

@@ -54,6 +54,15 @@ func TestStandaloneChartGoldenTemplate(t *testing.T) {
 			valuesYAML: "",
 		},
 		{
+			name: "mount-keys",
+			valuesYAML: `mountKeys: true
+oidc:
+  enabled: true
+session:
+  secretName: platform-session-key
+`,
+		},
+		{
 			name: "service-full-config",
 			valuesYAML: `gateway:
   service:
@@ -465,6 +474,67 @@ secrets:
 	require.Contains(t, out, "mountPath: /config\n          readOnly: true")
 }
 
+func TestStandaloneChartMountKeys(t *testing.T) {
+	t.Parallel()
+	out, stderr, err := renderStandaloneChart(t, `mountKeys: true
+`)
+	require.NoError(t, err, "helm template failed: %s", stderr)
+	require.NotContains(t, out, "session-key")
+	require.NotContains(t, out, "oidc-cookie-secret")
+
+	_, stderr, err = renderStandaloneChart(t, `mountKeys: true
+session:
+  secretName: platform-session-key
+config:
+  config:
+    session:
+      key: inline
+`)
+	require.Error(t, err)
+	require.Contains(t, stderr, "set only one of session.secretName and config.config.session when mountKeys is true")
+
+	_, stderr, err = renderStandaloneChart(t, `mountKeys: true
+oidc:
+  enabled: true
+config:
+  config:
+    oidc:
+      cookieSecret: inline
+`)
+	require.Error(t, err)
+	require.Contains(t, stderr, "set only one of oidc.enabled and config.config.oidc when mountKeys is true")
+}
+
+func TestStandaloneChartDatabaseURLSecret(t *testing.T) {
+	t.Parallel()
+	out, stderr, err := renderStandaloneChart(t, `mode: database
+database:
+  postgres:
+    secretName: platform-database
+`)
+	require.NoError(t, err, "helm template failed: %s", stderr)
+	require.Contains(t, out, "database:\n        url:\n          file: /etc/agentgateway/database-url/url")
+	require.Contains(t, out, "- name: database-url\n          mountPath: /etc/agentgateway/database-url\n          readOnly: true")
+	require.Contains(t, out, "- name: database-url\n        secret:\n          secretName: platform-database\n          items:\n          - key: url\n            path: url")
+	require.NotContains(t, out, "envFrom:")
+
+	_, stderr, err = renderStandaloneChart(t, `mode: database
+database:
+  postgres:
+    url: postgres://agw@postgres.default.svc:5432/agw
+    secretName: platform-database
+`)
+	require.Error(t, err)
+	require.Contains(t, stderr, "set only one of database.postgres.url and database.postgres.secretName")
+
+	_, stderr, err = renderStandaloneChart(t, `database:
+  postgres:
+    secretName: platform-database
+`)
+	require.Error(t, err)
+	require.Contains(t, stderr, `database.postgres.secretName is only supported when mode=database (got mode "readonly")`)
+}
+
 func TestStandaloneChartPerImageRegistries(t *testing.T) {
 	t.Parallel()
 	out, stderr, err := renderStandaloneChart(t, `image:
@@ -498,7 +568,7 @@ func TestStandaloneChartRejectsDatabaseModeWithoutPostgres(t *testing.T) {
 	_, stderr, err := renderStandaloneChart(t, `mode: database
 `)
 	require.Error(t, err)
-	require.Contains(t, stderr, "mode=database requires database.postgres.url")
+	require.Contains(t, stderr, "mode=database requires database.postgres.secretName, or database.postgres.url")
 }
 
 func TestStandaloneChartRejectsDatabaseModeWithNonPostgresURL(t *testing.T) {
