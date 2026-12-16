@@ -2233,6 +2233,23 @@ binds:
 }
 
 #[test]
+fn migrate_does_not_read_the_logging_database_url_file() {
+	let input = r#"config:
+  logging:
+    filter: request.path == "/keep"
+    database:
+      url:
+        file: /nonexistent/agentgateway/logs-url
+"#;
+	let out = super::migrate_deprecated_local_config(input).expect("migrate reads no files");
+	assert!(
+		out.contains("file: /nonexistent/agentgateway/logs-url"),
+		"{out}"
+	);
+	assert!(out.contains("accessLog"), "{out}");
+}
+
+#[test]
 fn test_migrate_deprecated_local_config_moves_fields() {
 	let _env = ClearTracingEnv::new();
 	let input = r#"# yaml-language-server: $schema=./config.schema.json

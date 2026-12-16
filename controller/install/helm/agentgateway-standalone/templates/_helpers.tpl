@@ -160,11 +160,29 @@ mcp:
 {{- fail "config.config must be a YAML mapping" -}}
 {{- end -}}
 {{- if eq .Values.mode "database" -}}
+{{- if .Values.database.postgres.secretName -}}
+{{- $_ := set $config "database" (dict "url" (dict "file" "/etc/agentgateway/database-url/url")) -}}
+{{- else -}}
 {{- $_ := set $config "database" (dict "url" .Values.database.postgres.url) -}}
+{{- end -}}
 {{- $_ := set $config "storage" (dict "mode" "hybrid") -}}
 {{- else -}}
 {{- $_ := set $config "storage" (dict "mode" "file") -}}
 {{- end }}
+{{- if .Values.mountKeys -}}
+{{- if .Values.session.secretName -}}
+{{- if hasKey $config "session" -}}
+{{- fail "set only one of session.secretName and config.config.session when mountKeys is true" -}}
+{{- end -}}
+{{- $_ := set $config "session" (dict "key" (dict "file" "/etc/agentgateway/session-key/key")) -}}
+{{- end -}}
+{{- if .Values.oidc.enabled -}}
+{{- if hasKey $config "oidc" -}}
+{{- fail "set only one of oidc.enabled and config.config.oidc when mountKeys is true" -}}
+{{- end -}}
+{{- $_ := set $config "oidc" (dict "cookieSecret" (dict "file" "/etc/agentgateway/oidc-cookie-secret/key")) -}}
+{{- end -}}
+{{- end -}}
 {{- $_ := set $renderedConfig "config" $config -}}
 {{ toYaml $renderedConfig }}
 {{- end }}
@@ -189,11 +207,17 @@ rendered configuration, plus config.modelCatalog, are reloaded without restartin
 {{- fail (printf "mode must be one of: readonly, database (got %q)" $mode) -}}
 {{- end -}}
 {{- $postgresUrl := .Values.database.postgres.url | default "" -}}
+{{- $postgresSecret := .Values.database.postgres.secretName | default "" -}}
+{{- if and $postgresUrl $postgresSecret -}}
+{{- fail "set only one of database.postgres.url and database.postgres.secretName" -}}
+{{- end -}}
 {{- if eq $mode "database" -}}
-{{- if not (regexMatch "^(postgres(ql)?://|\\$)" $postgresUrl) -}}
-{{- fail "mode=database requires database.postgres.url to start with postgres:// or postgresql://, or to reference an environment variable" -}}
+{{- if and (not $postgresSecret) (not (regexMatch "^(postgres(ql)?://|\\$)" $postgresUrl)) -}}
+{{- fail "mode=database requires database.postgres.secretName, or database.postgres.url to start with postgres:// or postgresql://, or to reference an environment variable" -}}
 {{- end -}}
 {{- else if $postgresUrl -}}
 {{- fail (printf "database.postgres.url is only supported when mode=database (got mode %q)" $mode) -}}
+{{- else if $postgresSecret -}}
+{{- fail (printf "database.postgres.secretName is only supported when mode=database (got mode %q)" $mode) -}}
 {{- end -}}
 {{- end -}}

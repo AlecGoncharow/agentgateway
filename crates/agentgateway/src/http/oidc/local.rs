@@ -158,9 +158,13 @@ pub struct LocalOidcConfig {
 	#[serde(
 		default,
 		serialize_with = "crate::serdes::ser_redact",
+		deserialize_with = "crate::serdes::deser_watched_secret_option",
 		skip_serializing_if = "Option::is_none"
 	)]
-	#[cfg_attr(feature = "schema", schemars(with = "Option<String>"))]
+	#[cfg_attr(
+		feature = "schema",
+		schemars(with = "Option<crate::serdes::FileOrInline>")
+	)]
 	pub client_secret: Option<SecretString>,
 
 	/// RFC 7523 `private_key_jwt` client authentication for token exchange.

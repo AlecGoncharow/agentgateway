@@ -34,10 +34,7 @@ pub fn deser_watched_secret<'de, D>(deserializer: D) -> Result<secrecy::SecretSt
 where
 	D: serde::Deserializer<'de>,
 {
-	let input = <FileOrInline as serde::Deserialize>::deserialize(deserializer)?;
-	load_file_or_inline_during_parse(&input)
-		.map(|s| secrecy::SecretString::from(s.trim().to_string()))
-		.map_err(serde::de::Error::custom)
+	deser_watched_string(deserializer).map(secrecy::SecretString::from)
 }
 
 pub fn deser_watched_secret_option<'de, D>(
@@ -46,11 +43,30 @@ pub fn deser_watched_secret_option<'de, D>(
 where
 	D: serde::Deserializer<'de>,
 {
+	deser_watched_string_option(deserializer).map(|s| s.map(secrecy::SecretString::from))
+}
+
+/// [`deser_watched_secret`] for a secret that is consumed as a plain `String`, such as a
+/// database connection URL. The field must redact itself when serialized.
+pub fn deser_watched_string<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+	D: serde::Deserializer<'de>,
+{
+	let input = <FileOrInline as serde::Deserialize>::deserialize(deserializer)?;
+	load_file_or_inline_during_parse(&input)
+		.map(|s| s.trim().to_string())
+		.map_err(serde::de::Error::custom)
+}
+
+pub fn deser_watched_string_option<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+	D: serde::Deserializer<'de>,
+{
 	let Some(input) = <Option<FileOrInline> as serde::Deserialize>::deserialize(deserializer)? else {
 		return Ok(None);
 	};
 	load_file_or_inline_during_parse(&input)
-		.map(|s| Some(secrecy::SecretString::from(s.trim().to_string())))
+		.map(|s| Some(s.trim().to_string()))
 		.map_err(serde::de::Error::custom)
 }
 
@@ -110,5 +126,60 @@ impl FileInlineOrRemote {
 				kind,
 			}),
 		}
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use secrecy::ExposeSecret;
+	use serde_json::json;
+
+	#[derive(serde::Deserialize)]
+	struct Watched {
+		#[serde(deserialize_with = "super::deser_watched_secret")]
+		secret: secrecy::SecretString,
+		#[serde(default, deserialize_with = "super::deser_watched_secret_option")]
+		secret_option: Option<secrecy::SecretString>,
+		#[serde(deserialize_with = "super::deser_watched_string")]
+		string: String,
+		#[serde(default, deserialize_with = "super::deser_watched_string_option")]
+		string_option: Option<String>,
+	}
+
+	#[test]
+	fn watched_loaders_take_an_inline_value_or_a_file() {
+		let dir = tempfile::tempdir().unwrap();
+		let file = dir.path().join("secret");
+		fs_err::write(&file, "from-file\n").unwrap();
+		let parse = |value: serde_json::Value| {
+			serde_json::from_value::<Watched>(json!({
+				"secret": value,
+				"secret_option": value,
+				"string": value,
+				"string_option": value,
+			}))
+		};
+
+		for (value, want) in [
+			(json!("inline"), "inline"),
+			(json!({"file": file}), "from-file"),
+		] {
+			let got = parse(value).unwrap_or_else(|e| panic!("{want}: {e}"));
+			assert_eq!(got.secret.expose_secret(), want);
+			assert_eq!(got.secret_option.expect("secret").expose_secret(), want);
+			assert_eq!(got.string, want);
+			assert_eq!(got.string_option.as_deref(), Some(want));
+		}
+
+		let unset = serde_json::from_value::<Watched>(json!({"secret": "a", "string": "b"}))
+			.unwrap_or_else(|e| panic!("unset options: {e}"));
+		assert!(unset.secret_option.is_none());
+		assert!(unset.string_option.is_none());
+
+		let missing = dir.path().join("missing");
+		let err = parse(json!({"file": missing}))
+			.err()
+			.expect("a missing file fails the parse");
+		assert!(err.to_string().contains("missing"), "{err}");
 	}
 }

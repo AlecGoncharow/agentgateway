@@ -3,6 +3,8 @@ import { Input } from 'antd';
 import { EnumSelector } from '@/components/EnumSelector';
 import { Field, FieldGroup, SegmentedControl } from '@/components/Primitives';
 import { SecretInput } from '@/components/SecretInput';
+import { inlineSecret, secretPlaceholder } from '@/credentialDisplay';
+import type { FileOrInline } from '@/gateway-config';
 import { AuthList, authListValues } from '@/policies/AuthenticationFields';
 import { cleanEmpty, isRecord } from '@/policies/policyUtils';
 import type { SchemaHelp } from '@/schemaHelp';
@@ -15,7 +17,8 @@ export type AzureDraft = {
 	mode: AzureMode;
 	tenantId: string;
 	clientId: string;
-	clientSecret: string;
+	// A secret loaded from a file is kept as is until the user types over it.
+	clientSecret: FileOrInline;
 	identityKind: IdentityKind;
 	identity: string;
 	scopes: string[];
@@ -43,7 +46,10 @@ export function azureDraftFrom(value: unknown): AzureDraft {
 						: 'implicit',
 		tenantId: str(secret?.tenant_id),
 		clientId: str(secret?.client_id),
-		clientSecret: str(secret?.client_secret),
+		clientSecret:
+			isRecord(secret?.client_secret) && typeof secret.client_secret.file === 'string'
+				? { file: secret.client_secret.file }
+				: str(secret?.client_secret),
 		identityKind,
 		identity: identityKind === 'system' ? '' : str(assigned[identityKind]),
 		scopes: Array.isArray(azure.scopes) ? azure.scopes.map(str) : []
@@ -203,11 +209,12 @@ export function AzureIdentityFields(props: {
 					</div>
 					<Field
 						label="Client secret"
-						missing={!draft.clientSecret.trim()}
+						missing={typeof draft.clientSecret === 'string' && !draft.clientSecret.trim()}
 						path="azure.explicitConfig.clientSecret.client_secret"
 					>
 						<SecretInput
-							value={draft.clientSecret}
+							value={inlineSecret(draft.clientSecret)}
+							placeholder={secretPlaceholder(draft.clientSecret, '')}
 							onChange={event => patch({ clientSecret: event.target.value })}
 						/>
 					</Field>

@@ -141,7 +141,12 @@ fn migrate_deprecated_frontend_policies(
 	}
 
 	let mut deprecated_config = serde_json::Map::new();
-	if let Some(logging) = deprecated_logging {
+	if let Some(mut logging) = deprecated_logging {
+		// Only the deprecated log fields are migrated. Leaving `database` out keeps the
+		// migration from reading a `url: {file: ...}` from disk.
+		if let Some(logging) = logging.as_object_mut() {
+			logging.remove("database");
+		}
 		deprecated_config.insert("logging".to_string(), logging);
 	}
 	if let Some(tracing) = deprecated_tracing {
@@ -6237,7 +6242,7 @@ pub(crate) async fn split_policies_for_target(
 		};
 		let Some(oidc_cookie_encoder) = oidc_cookie_encoder else {
 			return Err(Error::msg(
-				"OIDC_COOKIE_SECRET is required when oidc is configured",
+				"OIDC_COOKIE_SECRET or config.oidc.cookieSecret is required when oidc is configured",
 			));
 		};
 		Some(TrafficPolicy::Oidc(RequestPolicy::single(

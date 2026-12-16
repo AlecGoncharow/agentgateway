@@ -3447,7 +3447,14 @@ pub struct LocalMcpAuthentication {
 	/// OAuth client secret injected into proxied token requests for confidential clients.
 	/// Currently used by the `entra` provider, whose Web-platform app registrations require a
 	/// client secret at the token endpoint.
-	#[cfg_attr(feature = "schema", schemars(with = "Option<String>"))]
+	#[serde(
+		default,
+		deserialize_with = "crate::serdes::deser_watched_secret_option"
+	)]
+	#[cfg_attr(
+		feature = "schema",
+		schemars(with = "Option<crate::serdes::FileOrInline>")
+	)]
 	pub client_secret: Option<SecretString>,
 }
 
