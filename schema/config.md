@@ -312,7 +312,8 @@
 |`binds[].listeners[].routes[].policies.mcpAuthentication.jwtValidationOptions`|object|Claim requirements to enforce after the token signature is verified.|
 |`binds[].listeners[].routes[].policies.mcpAuthentication.jwtValidationOptions.requiredClaims`|[]string|Claims that must be present in the token before validation.<br>Only "exp", "nbf", "aud", "iss", "sub" are enforced; others<br>(including "iat" and "jti") are ignored.<br>Defaults to ["exp"]. Use an empty list to add no claim requirements beyond<br>those implied by the configured issuer and audiences.|
 |`binds[].listeners[].routes[].policies.mcpAuthentication.clientId`|string|OAuth client ID advertised to MCP clients when needed.|
-|`binds[].listeners[].routes[].policies.mcpAuthentication.clientSecret`|string|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`binds[].listeners[].routes[].policies.mcpAuthentication.clientSecret`|object|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`binds[].listeners[].routes[].policies.mcpAuthentication.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`binds[].listeners[].routes[].policies.a2a`|object|Mark this traffic as A2A to enable A2A processing and telemetry.|
 |`binds[].listeners[].routes[].policies.ai`|object|Mark this as LLM traffic to enable LLM processing.|
 |`binds[].listeners[].routes[].policies.ai.promptGuard`|[`<Guardrails>`](#guardrails)|Prompt and response guardrails to apply to LLM traffic.|
@@ -450,7 +451,8 @@
 |`binds[].listeners[].routes[].policies.oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`binds[].listeners[].routes[].policies.oidc.jwks.url`|string||
 |`binds[].listeners[].routes[].policies.oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`binds[].listeners[].routes[].policies.oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`binds[].listeners[].routes[].policies.oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`binds[].listeners[].routes[].policies.oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`binds[].listeners[].routes[].policies.oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`binds[].listeners[].routes[].policies.oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`binds[].listeners[].routes[].policies.oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -1423,7 +1425,8 @@
 |`binds[].listeners[].policies.oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`binds[].listeners[].policies.oidc.jwks.url`|string||
 |`binds[].listeners[].policies.oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`binds[].listeners[].policies.oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`binds[].listeners[].policies.oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`binds[].listeners[].policies.oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`binds[].listeners[].policies.oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`binds[].listeners[].policies.oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`binds[].listeners[].policies.oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -1955,7 +1958,8 @@
 |`policies[].policy.mcpAuthentication.jwtValidationOptions`|object|Claim requirements to enforce after the token signature is verified.|
 |`policies[].policy.mcpAuthentication.jwtValidationOptions.requiredClaims`|[]string|Claims that must be present in the token before validation.<br>Only "exp", "nbf", "aud", "iss", "sub" are enforced; others<br>(including "iat" and "jti") are ignored.<br>Defaults to ["exp"]. Use an empty list to add no claim requirements beyond<br>those implied by the configured issuer and audiences.|
 |`policies[].policy.mcpAuthentication.clientId`|string|OAuth client ID advertised to MCP clients when needed.|
-|`policies[].policy.mcpAuthentication.clientSecret`|string|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`policies[].policy.mcpAuthentication.clientSecret`|object|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`policies[].policy.mcpAuthentication.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`policies[].policy.a2a`|object|Mark this traffic as A2A to enable A2A processing and telemetry.|
 |`policies[].policy.ai`|object|Mark this as LLM traffic to enable LLM processing.|
 |`policies[].policy.ai.promptGuard`|[`<Guardrails>`](#guardrails)|Prompt and response guardrails to apply to LLM traffic.|
@@ -2093,7 +2097,8 @@
 |`policies[].policy.oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`policies[].policy.oidc.jwks.url`|string||
 |`policies[].policy.oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`policies[].policy.oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`policies[].policy.oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`policies[].policy.oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`policies[].policy.oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`policies[].policy.oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`policies[].policy.oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -3124,7 +3129,8 @@
 |`routeGroups[].routes[].policies.mcpAuthentication.jwtValidationOptions`|object|Claim requirements to enforce after the token signature is verified.|
 |`routeGroups[].routes[].policies.mcpAuthentication.jwtValidationOptions.requiredClaims`|[]string|Claims that must be present in the token before validation.<br>Only "exp", "nbf", "aud", "iss", "sub" are enforced; others<br>(including "iat" and "jti") are ignored.<br>Defaults to ["exp"]. Use an empty list to add no claim requirements beyond<br>those implied by the configured issuer and audiences.|
 |`routeGroups[].routes[].policies.mcpAuthentication.clientId`|string|OAuth client ID advertised to MCP clients when needed.|
-|`routeGroups[].routes[].policies.mcpAuthentication.clientSecret`|string|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`routeGroups[].routes[].policies.mcpAuthentication.clientSecret`|object|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`routeGroups[].routes[].policies.mcpAuthentication.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`routeGroups[].routes[].policies.a2a`|object|Mark this traffic as A2A to enable A2A processing and telemetry.|
 |`routeGroups[].routes[].policies.ai`|object|Mark this as LLM traffic to enable LLM processing.|
 |`routeGroups[].routes[].policies.ai.promptGuard`|[`<Guardrails>`](#guardrails)|Prompt and response guardrails to apply to LLM traffic.|
@@ -3262,7 +3268,8 @@
 |`routeGroups[].routes[].policies.oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`routeGroups[].routes[].policies.oidc.jwks.url`|string||
 |`routeGroups[].routes[].policies.oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`routeGroups[].routes[].policies.oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`routeGroups[].routes[].policies.oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`routeGroups[].routes[].policies.oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`routeGroups[].routes[].policies.oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`routeGroups[].routes[].policies.oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`routeGroups[].routes[].policies.oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -4195,7 +4202,8 @@
 |`gateways.*.listeners[].oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`gateways.*.listeners[].oidc.jwks.url`|string||
 |`gateways.*.listeners[].oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`gateways.*.listeners[].oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`gateways.*.listeners[].oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`gateways.*.listeners[].oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`gateways.*.listeners[].oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`gateways.*.listeners[].oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`gateways.*.listeners[].oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -4447,7 +4455,8 @@
 |`gateways.*.oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`gateways.*.oidc.jwks.url`|string||
 |`gateways.*.oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`gateways.*.oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`gateways.*.oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`gateways.*.oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`gateways.*.oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`gateways.*.oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`gateways.*.oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -4806,7 +4815,8 @@
 |`routes[].policies.mcpAuthentication.jwtValidationOptions`|object|Claim requirements to enforce after the token signature is verified.|
 |`routes[].policies.mcpAuthentication.jwtValidationOptions.requiredClaims`|[]string|Claims that must be present in the token before validation.<br>Only "exp", "nbf", "aud", "iss", "sub" are enforced; others<br>(including "iat" and "jti") are ignored.<br>Defaults to ["exp"]. Use an empty list to add no claim requirements beyond<br>those implied by the configured issuer and audiences.|
 |`routes[].policies.mcpAuthentication.clientId`|string|OAuth client ID advertised to MCP clients when needed.|
-|`routes[].policies.mcpAuthentication.clientSecret`|string|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`routes[].policies.mcpAuthentication.clientSecret`|object|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`routes[].policies.mcpAuthentication.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`routes[].policies.a2a`|object|Mark this traffic as A2A to enable A2A processing and telemetry.|
 |`routes[].policies.ai`|object|Mark this as LLM traffic to enable LLM processing.|
 |`routes[].policies.ai.promptGuard`|[`<Guardrails>`](#guardrails)|Prompt and response guardrails to apply to LLM traffic.|
@@ -4944,7 +4954,8 @@
 |`routes[].policies.oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`routes[].policies.oidc.jwks.url`|string||
 |`routes[].policies.oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`routes[].policies.oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`routes[].policies.oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`routes[].policies.oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`routes[].policies.oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`routes[].policies.oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`routes[].policies.oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -6158,7 +6169,8 @@
 |`llm.policies.oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`llm.policies.oidc.jwks.url`|string||
 |`llm.policies.oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`llm.policies.oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`llm.policies.oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`llm.policies.oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`llm.policies.oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`llm.policies.oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`llm.policies.oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -6580,7 +6592,8 @@
 |`mcp.policies.mcpAuthentication.jwtValidationOptions`|object|Claim requirements to enforce after the token signature is verified.|
 |`mcp.policies.mcpAuthentication.jwtValidationOptions.requiredClaims`|[]string|Claims that must be present in the token before validation.<br>Only "exp", "nbf", "aud", "iss", "sub" are enforced; others<br>(including "iat" and "jti") are ignored.<br>Defaults to ["exp"]. Use an empty list to add no claim requirements beyond<br>those implied by the configured issuer and audiences.|
 |`mcp.policies.mcpAuthentication.clientId`|string|OAuth client ID advertised to MCP clients when needed.|
-|`mcp.policies.mcpAuthentication.clientSecret`|string|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`mcp.policies.mcpAuthentication.clientSecret`|object|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`mcp.policies.mcpAuthentication.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`mcp.policies.a2a`|object|Mark this traffic as A2A to enable A2A processing and telemetry.|
 |`mcp.policies.ai`|object|Mark this as LLM traffic to enable LLM processing.|
 |`mcp.policies.ai.promptGuard`|[`<Guardrails>`](#guardrails)|Prompt and response guardrails to apply to LLM traffic.|
@@ -6718,7 +6731,8 @@
 |`mcp.policies.oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`mcp.policies.oidc.jwks.url`|string||
 |`mcp.policies.oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`mcp.policies.oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`mcp.policies.oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`mcp.policies.oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`mcp.policies.oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`mcp.policies.oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`mcp.policies.oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -7123,7 +7137,8 @@
 |`mcp.endpoints[].policies.mcpAuthentication.jwtValidationOptions`|object|Claim requirements to enforce after the token signature is verified.|
 |`mcp.endpoints[].policies.mcpAuthentication.jwtValidationOptions.requiredClaims`|[]string|Claims that must be present in the token before validation.<br>Only "exp", "nbf", "aud", "iss", "sub" are enforced; others<br>(including "iat" and "jti") are ignored.<br>Defaults to ["exp"]. Use an empty list to add no claim requirements beyond<br>those implied by the configured issuer and audiences.|
 |`mcp.endpoints[].policies.mcpAuthentication.clientId`|string|OAuth client ID advertised to MCP clients when needed.|
-|`mcp.endpoints[].policies.mcpAuthentication.clientSecret`|string|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`mcp.endpoints[].policies.mcpAuthentication.clientSecret`|object|OAuth client secret injected into proxied token requests for confidential clients.<br>Currently used by the `entra` provider, whose Web-platform app registrations require a<br>client secret at the token endpoint.|
+|`mcp.endpoints[].policies.mcpAuthentication.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`mcp.endpoints[].policies.a2a`|object|Mark this traffic as A2A to enable A2A processing and telemetry.|
 |`mcp.endpoints[].policies.ai`|object|Mark this as LLM traffic to enable LLM processing.|
 |`mcp.endpoints[].policies.ai.promptGuard`|[`<Guardrails>`](#guardrails)|Prompt and response guardrails to apply to LLM traffic.|
@@ -7261,7 +7276,8 @@
 |`mcp.endpoints[].policies.oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`mcp.endpoints[].policies.oidc.jwks.url`|string||
 |`mcp.endpoints[].policies.oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`mcp.endpoints[].policies.oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`mcp.endpoints[].policies.oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`mcp.endpoints[].policies.oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`mcp.endpoints[].policies.oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`mcp.endpoints[].policies.oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`mcp.endpoints[].policies.oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -7530,7 +7546,8 @@
 |`ui.policies.oidc.jwks.file`|string|Path to a file on disk to load the value from.|
 |`ui.policies.oidc.jwks.url`|string||
 |`ui.policies.oidc.clientId`|string|OAuth2 client identifier used for authorization and token exchange.|
-|`ui.policies.oidc.clientSecret`|string|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`ui.policies.oidc.clientSecret`|object|OAuth2 client secret used for token exchange.<br>Mutually exclusive with `privateKeyJwt`.|
+|`ui.policies.oidc.clientSecret.file`|string|Path to a file on disk to load the value from.|
 |`ui.policies.oidc.privateKeyJwt`|object|RFC 7523 `private_key_jwt` client authentication for token exchange.<br>Mutually exclusive with `clientSecret`.|
 |`ui.policies.oidc.privateKeyJwt.signingKey`|object|PEM-encoded private signing key (RSA or EC, matching `alg`).|
 |`ui.policies.oidc.privateKeyJwt.signingKey.file`|string|Path to a file on disk to load the value from.|
@@ -7819,7 +7836,8 @@ These types are used by many fields. Fields of these types link here instead of 
 |`<BackendAuth>.azure.explicitConfig.clientSecret`|object|A service principal authenticated with a client secret.|
 |`<BackendAuth>.azure.explicitConfig.clientSecret.tenant_id`|string||
 |`<BackendAuth>.azure.explicitConfig.clientSecret.client_id`|string||
-|`<BackendAuth>.azure.explicitConfig.clientSecret.client_secret`|string||
+|`<BackendAuth>.azure.explicitConfig.clientSecret.client_secret`|object|Client secret of the service principal.|
+|`<BackendAuth>.azure.explicitConfig.clientSecret.client_secret.file`|string|Path to a file on disk to load the value from.|
 |`<BackendAuth>.azure.explicitConfig.managedIdentity`|object|The system-assigned managed identity, or a user-assigned one.|
 |`<BackendAuth>.azure.explicitConfig.managedIdentity.userAssignedIdentity`|object|The user-assigned identity to use. When unset, the system-assigned identity is used.|
 |`<BackendAuth>.azure.explicitConfig.managedIdentity.userAssignedIdentity.clientId`|string||

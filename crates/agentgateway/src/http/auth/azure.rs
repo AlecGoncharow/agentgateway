@@ -22,8 +22,12 @@ pub enum AzureAuthCredentialSource {
 		tenant_id: String,
 		#[cfg_attr(feature = "schema", schemars(with = "String"))]
 		client_id: String,
-		#[serde(serialize_with = "ser_redact")]
-		#[cfg_attr(feature = "schema", schemars(with = "String"))]
+		/// Client secret of the service principal.
+		#[serde(
+			serialize_with = "ser_redact",
+			deserialize_with = "crate::serdes::deser_watched_secret"
+		)]
+		#[cfg_attr(feature = "schema", schemars(with = "crate::serdes::FileOrInline"))]
 		client_secret: SecretString,
 	},
 	/// The system-assigned managed identity, or a user-assigned one.

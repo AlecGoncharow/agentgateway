@@ -6,7 +6,8 @@ import { EnumSelector } from '@/components/EnumSelector';
 import { InputSuggestions } from '@/components/InputSuggestions';
 import { MiniMonacoEditor } from '@/components/MiniMonacoEditor';
 import { Field, FieldGroup, SegmentedControl } from '@/components/Primitives';
-import type { LocalOidcConfig } from '@/gateway-config';
+import { inlineSecret, secretPlaceholder } from '@/credentialDisplay';
+import type { FileOrInline, LocalOidcConfig } from '@/gateway-config';
 import { IssuerField } from '@/policies/AuthenticationFields';
 import {
 	PrivateKeyJwtFields,
@@ -70,7 +71,9 @@ export function OidcPolicyEditor(props: {
 	const [keyDraft, setKeyDraft] = useState(() => privateKeyJwtFrom(props.oidc?.privateKeyJwt));
 	const privateKey = privateKeyJwtToValue(keyDraft);
 	const useSecret = clientAuth === 'clientSecret';
-	const [clientSecret, setClientSecret] = useState(props.oidc?.clientSecret ?? '');
+	// A secret loaded from a file is kept as is until the user types over it.
+	const [clientSecret, setClientSecret] = useState<FileOrInline>(props.oidc?.clientSecret ?? '');
+	const missingSecret = typeof clientSecret === 'string' && !clientSecret.trim();
 	const [redirectURI, setRedirectURI] = useState(props.oidc?.redirectURI ?? '');
 	const [scopes, setScopes] = useState(props.oidc?.scopes ?? []);
 	const discoveryUrl = issuer.trim()
@@ -121,7 +124,7 @@ export function OidcPolicyEditor(props: {
 			setStep(0);
 			return;
 		}
-		if (useSecret ? !clientSecret.trim() : !privateKey.signingKey) {
+		if (useSecret ? missingSecret : !privateKey.signingKey) {
 			setStep(1);
 			return;
 		}
@@ -275,7 +278,7 @@ export function OidcPolicyEditor(props: {
 											label="Client secret"
 											tooltip={props.help.field<LocalOidcConfig>('LocalOidcConfig', 'clientSecret')}
 											path="clientSecret"
-											missing={!clientSecret.trim()}
+											missing={missingSecret}
 										>
 											<Input
 												type="text"
@@ -288,9 +291,9 @@ export function OidcPolicyEditor(props: {
 												data-form-type="other"
 												name="agw-oidc-client-secret"
 												spellCheck={false}
-												value={clientSecret}
+												value={inlineSecret(clientSecret)}
 												onChange={event => setClientSecret(event.target.value)}
-												placeholder="OAuth2 client secret"
+												placeholder={secretPlaceholder(clientSecret, 'OAuth2 client secret')}
 											/>
 										</Field>
 										{providerMode === 'explicit' && (

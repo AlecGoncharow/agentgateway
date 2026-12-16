@@ -2404,7 +2404,8 @@
                           "type": "string"
                         },
                         "client_secret": {
-                          "type": "string"
+                          "description": "Client secret of the service principal.",
+                          "$ref": "#/$defs/FileOrInline"
                         }
                       },
                       "additionalProperties": false,

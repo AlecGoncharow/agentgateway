@@ -4322,7 +4322,8 @@
                           "type": "string"
                         },
                         "client_secret": {
-                          "type": "string"
+                          "description": "Client secret of the service principal.",
+                          "$ref": "#/$defs/FileOrInline"
                         }
                       },
                       "additionalProperties": false,
@@ -5866,9 +5867,13 @@
         },
         "clientSecret": {
           "description": "OAuth client secret injected into proxied token requests for confidential clients.\nCurrently used by the `entra` provider, whose Web-platform app registrations require a\nclient secret at the token endpoint.",
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FileOrInline"
+            },
+            {
+              "type": "null"
+            }
           ]
         }
       },
@@ -7985,9 +7990,13 @@
         },
         "clientSecret": {
           "description": "OAuth2 client secret used for token exchange.\nMutually exclusive with `privateKeyJwt`.",
-          "type": [
-            "string",
-            "null"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FileOrInline"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "privateKeyJwt": {
